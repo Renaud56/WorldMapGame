@@ -371,14 +371,14 @@ function redrawPaths() {
       : country.properties.name);
 
   labelLayer.selectAll(".found-france-label")
-    .data(franceMode && state.franceLevel === "departmentNumbers"
+    .data(franceMode && state.franceLevel !== "regions"
       ? franceZones.filter((zone) => state.foundFranceZones.has(zone.id))
       : [], (zone) => zone.id)
     .join("text")
     .attr("class", "found-france-label")
     .attr("x", (zone) => path.centroid(zone)[0])
     .attr("y", (zone) => path.centroid(zone)[1] - 4)
-    .text((zone) => zone.id);
+    .text((zone) => getFoundFranceLabel(zone));
 
   labelLayer.selectAll(".equator-label")
     .data(!franceMode && state.view === "flat" ? [{ id: "equator" }] : [])
@@ -519,7 +519,7 @@ function markCorrect(selectedId, selectedType) {
   } else if (target.type === "regions" || target.type === "departments"
     || target.type === "capitals" || target.type === "departmentNumbers") {
     franceLayer.selectAll(".france-zone").classed("is-correct", (zone) => zone.id === selectedId);
-    if (target.type === "departmentNumbers") {
+    if (state.mode === "france" && target.type !== "regions") {
       state.foundFranceZones.add(selectedId);
       redrawFoundFranceLabels();
       renderDiscoveryHistory();
@@ -1185,7 +1185,7 @@ function redrawCountryLabels() {
 }
 
 function redrawFoundFranceLabels() {
-  const zones = state.mode === "france" && state.franceLevel === "departmentNumbers"
+  const zones = state.mode === "france" && state.franceLevel !== "regions"
     ? franceDepartments.filter((zone) => state.foundFranceZones.has(zone.id))
     : [];
   labelLayer.selectAll(".found-france-label")
@@ -1194,7 +1194,11 @@ function redrawFoundFranceLabels() {
     .attr("class", "found-france-label")
     .attr("x", (zone) => path.centroid(zone)[0])
     .attr("y", (zone) => path.centroid(zone)[1] - 4)
-    .text((zone) => zone.id);
+    .text((zone) => getFoundFranceLabel(zone));
+}
+
+function getFoundFranceLabel(zone) {
+  return state.franceLevel === "departmentNumbers" ? zone.id : zone.properties.name;
 }
 
 function shouldShowFranceLabels() {
