@@ -8,6 +8,8 @@ Le navigateur conserve une partie en cours distincte pour chaque grand mode, afi
 
 Ouvrez simplement `index.html` dans un navigateur moderne, puis utilisez le bouton plein écran.
 
+Sur mobile, servez les fichiers via un serveur web HTTPS (GitHub Pages par exemple), puis utilisez l’option « Ajouter à l’écran d’accueil » du navigateur. L’application dispose alors de sa propre icône et peut être utilisée hors connexion après la première visite.
+
 ## Modifier et reconstruire
 
 ```bash

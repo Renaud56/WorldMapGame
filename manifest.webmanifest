@@ -1,0 +1,20 @@
+{
+  "name": "Atlas Junior — Jeu de géographie",
+  "short_name": "Atlas Junior",
+  "description": "Un jeu pour explorer les continents, les pays et la France.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#f4f7fb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

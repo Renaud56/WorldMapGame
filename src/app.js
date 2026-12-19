@@ -1409,6 +1409,12 @@ window.addEventListener("resize", () => {
   resizeTimer = window.setTimeout(renderMap, 100);
 });
 
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.warn("L’installation hors ligne est indisponible.", error);
+  });
+}
+
 bindGlobeDrag();
 populateOriginCountries();
 updateCountControl();
