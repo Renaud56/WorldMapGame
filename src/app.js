@@ -198,14 +198,14 @@ function renderMap() {
 
   if (state.mode === "france") {
     const zones = getFranceZones();
+    const frame = [[70, 65], [width - 70, height - 45]];
     projection = d3.geoMercator().fitExtent(
-      [[70, 65], [width - 70, height - 45]],
+      frame,
       { type: "FeatureCollection", features: zones },
     );
-    projection.scale(projection.scale() * state.zoom);
-    projection.translate([
-      projection.translate()[0] + state.pan[0],
-      projection.translate()[1] + state.pan[1],
+    centerProjectedZoom(projection, { type: "FeatureCollection", features: zones }, [
+      (frame[0][0] + frame[1][0]) / 2,
+      (frame[0][1] + frame[1][1]) / 2,
     ]);
     shadow.attr("display", "none");
   } else if (state.view === "globe") {
@@ -266,6 +266,19 @@ function focusGeometry([west, south, east, north]) {
       [west, south],
     ]],
   };
+}
+
+function centerProjectedZoom(currentProjection, geometry, targetCenter) {
+  currentProjection.scale(currentProjection.scale() * state.zoom);
+  const bounds = d3.geoPath(currentProjection).bounds(geometry);
+  const zoomedCenter = [
+    (bounds[0][0] + bounds[1][0]) / 2,
+    (bounds[0][1] + bounds[1][1]) / 2,
+  ];
+  currentProjection.translate([
+    currentProjection.translate()[0] + targetCenter[0] - zoomedCenter[0] + state.pan[0],
+    currentProjection.translate()[1] + targetCenter[1] - zoomedCenter[1] + state.pan[1],
+  ]);
 }
 
 function redrawPaths() {
@@ -641,6 +654,7 @@ function updateRangeFill() {
 
 function startGame() {
   updateCountControl(false);
+  resetMapCamera();
   state.foundCountries.clear();
   state.foundFranceZones.clear();
   renderDiscoveryHistory();
@@ -905,6 +919,7 @@ function resumeGame() {
   elements.showCapitalsCheckbox.checked = saved.showFranceCapitals;
   elements.showCountryHoverCheckbox.checked = saved.showCountryNamesOnHover;
   updateCountControl(false);
+  resetMapCamera();
   state.questions = saved.questions;
   state.currentIndex = saved.currentIndex;
   state.score = saved.score;
@@ -1035,6 +1050,15 @@ function setZoom(zoom) {
   renderMap();
 }
 
+function resetMapCamera() {
+  state.zoom = 1;
+  state.pan = [0, 0];
+  elements.zoomReset.textContent = "100 %";
+  elements.zoomOut.disabled = false;
+  elements.zoomIn.disabled = false;
+  svgNode.classList.remove("is-pannable");
+}
+
 function rotateGlobe(direction, step = 8) {
   if (state.view !== "globe") return;
 
@@ -1158,6 +1182,10 @@ elements.form.addEventListener("change", (event) => {
     || event.target === elements.countryScopeSelect
     || event.target === elements.originCountrySelect) {
     updateCountControl();
+    if (event.target.name === "mode" || event.target === elements.franceLevelSelect
+      || event.target === elements.continentSelect || event.target === elements.countryScopeSelect) {
+      resetMapCamera();
+    }
     if (event.target === elements.originCountrySelect) {
       const origin = countries.find((country) => country.id === state.originCountry);
       if (origin && state.mode === "countries" && state.countryScope === "continent") {
@@ -1282,6 +1310,7 @@ window.addEventListener("resize", () => {
 bindGlobeDrag();
 populateOriginCountries();
 updateCountControl();
+resetMapCamera();
 focusSelectedContinent();
 updateResumeButton();
 renderMap();
