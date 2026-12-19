@@ -404,18 +404,7 @@ function redrawPaths() {
     .attr("y", (zone) => path.centroid(zone)[1])
     .text((zone) => getFranceLabel(zone));
 
-  labelLayer.selectAll(".country-label")
-    .data(!franceMode && state.mode === "countries"
-      ? countries.filter((country) => state.foundCountries.has(country.id))
-      : [], (country) => country.id)
-    .join("text")
-    .attr("class", "country-label")
-    .attr("x", (country) => path.centroid(country)[0])
-    .attr("y", (country) => path.centroid(country)[1])
-    .text((country) => state.countryChallenge === "capitals"
-      ? country.properties.capital
-      : country.properties.name);
-  spreadMapLabels(labelLayer.selectAll(".country-label"), 18);
+  renderCountryLabels();
 
   labelLayer.selectAll(".found-france-label")
     .data(franceMode && state.franceLevel !== "regions"
@@ -1165,6 +1154,11 @@ function bindGlobeDrag() {
   elements.svg.call(d3.drag()
     .on("start", (event) => {
       const canPanFlat = state.view !== "globe" && state.zoom > 1;
+      if (event.sourceEvent?.touches?.length > 1) {
+        startPoint = null;
+        startPan = null;
+        return;
+      }
       if (state.view !== "globe" && !canPanFlat) return;
       startRotation = state.view === "globe" ? [...state.rotation] : null;
       startPan = canPanFlat ? [...state.pan] : null;
@@ -1173,17 +1167,21 @@ function bindGlobeDrag() {
       zoneLeave();
     })
     .on("drag", (event) => {
+      if (event.sourceEvent?.touches?.length > 1) {
+        startPoint = null;
+        startPan = null;
+        return;
+      }
       if (!startPoint) return;
       const deltaX = event.x - startPoint[0];
       const deltaY = event.y - startPoint[1];
       if (Math.abs(deltaX) + Math.abs(deltaY) < 3) return;
       state.dragging = true;
       if (state.view !== "globe") {
-        const horizontalLimit = width * (state.zoom - 1) * 0.45;
-        const verticalLimit = height * (state.zoom - 1) * 0.45;
+        const limits = getFlatPanLimits();
         state.pan = [
-          Math.max(-horizontalLimit, Math.min(horizontalLimit, startPan[0] + deltaX)),
-          Math.max(-verticalLimit, Math.min(verticalLimit, startPan[1] + deltaY)),
+          Math.max(limits.minX, Math.min(limits.maxX, startPan[0] + deltaX)),
+          Math.max(limits.minY, Math.min(limits.maxY, startPan[1] + deltaY)),
         ];
         renderMap();
         return;
@@ -1206,6 +1204,28 @@ function bindGlobeDrag() {
       startPoint = null;
       startPan = null;
     }));
+}
+
+function getFlatPanLimits() {
+  let geometry = { type: "Sphere" };
+  if (state.mode === "france") {
+    geometry = { type: "FeatureCollection", features: getFranceZones() };
+  } else if (state.mode === "countries" && state.countryScope === "continent") {
+    geometry = focusGeometry(continentMapFocus[state.continent].bounds);
+  }
+
+  const bounds = path.bounds(geometry);
+  const unshiftedBounds = [
+    [bounds[0][0] - state.pan[0], bounds[0][1] - state.pan[1]],
+    [bounds[1][0] - state.pan[0], bounds[1][1] - state.pan[1]],
+  ];
+  const padding = 24;
+  return {
+    minX: padding - unshiftedBounds[1][0],
+    maxX: width - padding - unshiftedBounds[0][0],
+    minY: padding - unshiftedBounds[1][1],
+    maxY: height - padding - unshiftedBounds[0][1],
+  };
 }
 
 elements.form.addEventListener("change", (event) => {
@@ -1254,31 +1274,56 @@ function getFranceZones() {
 }
 
 function redrawCountryLabels() {
-  labelLayer.selectAll(".country-label")
+  renderCountryLabels();
+}
+
+function renderCountryLabels() {
+  const selection = labelLayer.selectAll(".country-label")
     .data(state.mode === "countries"
       ? countries.filter((country) => state.foundCountries.has(country.id))
       : [], (country) => country.id)
+    .join("g")
+    .attr("class", "country-label");
+
+  selection.selectAll("line")
+    .data((country) => [country])
+    .join("line")
+    .attr("class", "country-label-link");
+  selection.selectAll("circle")
+    .data((country) => [country])
+    .join("circle")
+    .attr("class", "country-label-anchor")
+    .attr("r", 1.8);
+  selection.selectAll("text")
+    .data((country) => [country])
     .join("text")
-    .attr("class", "country-label")
-    .attr("x", (country) => path.centroid(country)[0])
-    .attr("y", (country) => path.centroid(country)[1])
-    .text((country) => state.countryChallenge === "capitals"
+    .attr("text-anchor", "middle")
+    .attr("data-full-text", (country) => state.countryChallenge === "capitals"
       ? country.properties.capital
-      : country.properties.name);
-  spreadMapLabels(labelLayer.selectAll(".country-label"), 18);
+      : country.properties.name)
+    .text(function labelText() {
+      return d3.select(this).attr("data-full-text");
+    });
+  spreadMapLabels(selection, 18);
 }
 
 function spreadMapLabels(selection, gap = 12) {
   const placed = [];
   selection.each(function labelPosition() {
     const element = d3.select(this);
-    const baseX = Number(element.attr("x"));
-    const baseY = Number(element.attr("y"));
-    const fullText = element.text();
+    const country = element.datum();
+    const [baseX, baseY] = path.centroid(country);
+    if (!Number.isFinite(baseX) || !Number.isFinite(baseY)) {
+      element.attr("display", "none");
+      return;
+    }
+    element.attr("display", null);
+    const textElement = element.select("text");
+    const fullText = textElement.attr("data-full-text");
     const displayText = fullText.length > 22 ? fullText.slice(0, 21) + "…" : fullText;
-    element.text(displayText);
-    element.append("title").text(fullText);
-    const estimatedWidth = Math.min(105, Math.max(18, element.text().length * 4.8));
+    textElement.attr("data-full-text", fullText).text(displayText);
+    textElement.selectAll("title").data([fullText]).join("title").text((text) => text);
+    const estimatedWidth = Math.min(105, Math.max(18, displayText.length * 4.8));
     const height = 11;
     const offsets = [[0, 0]];
     for (let radius = 1; radius <= 5; radius += 1) {
@@ -1297,7 +1342,17 @@ function spreadMapLabels(selection, gap = 12) {
         || y + height / 2 + gap < box.y - box.height / 2
         || y - height / 2 - gap > box.y + box.height / 2
       )) || [baseX, baseY];
-    element.attr("x", position[0]).attr("y", position[1]);
+    element.attr("transform", `translate(${position[0]} ${position[1]})`);
+    element.select("line")
+      .attr("x1", baseX - position[0])
+      .attr("y1", baseY - position[1])
+      .attr("x2", 0)
+      .attr("y2", 0)
+      .attr("display", position[0] === baseX && position[1] === baseY ? "none" : null);
+    element.select("circle")
+      .attr("cx", baseX - position[0])
+      .attr("cy", baseY - position[1])
+      .attr("display", position[0] === baseX && position[1] === baseY ? "none" : null);
     placed.push({ x: position[0], y: position[1], width: estimatedWidth, height });
   });
 }

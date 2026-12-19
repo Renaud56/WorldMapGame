@@ -970,6 +970,16 @@ input[type="range"]::-webkit-slider-thumb {
   pointer-events: none;
 }
 
+.country-label-link {
+  stroke: rgba(49, 68, 92, 0.42);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.country-label-anchor {
+  fill: #31445c;
+}
+
 .country-label,
 .found-france-label {
   max-width: 120px;
