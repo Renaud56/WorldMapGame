@@ -1272,3 +1272,251 @@ input[type="range"]::-webkit-slider-thumb {
   .intro { margin-bottom: 18px; }
   .question-card { min-height: 175px; }
 }
+
+@media (max-width: 760px) {
+  body {
+    min-width: 0;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    height: auto;
+  }
+
+  .topbar {
+    height: auto;
+    min-height: 116px;
+    flex-basis: auto;
+    align-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 14px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 21px;
+  }
+
+  .top-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .map-center-control {
+    min-width: 0;
+    min-height: 44px;
+    flex: 1;
+    padding: 5px 8px;
+  }
+
+  .map-center-control label {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .map-center-control select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .view-button {
+    min-width: 50px;
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .workspace {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .game-panel {
+    overflow: visible;
+    order: 1;
+    padding: 22px 18px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .map-stage {
+    min-height: 430px;
+    height: 55dvh;
+    max-height: 650px;
+    order: 2;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .map-stage {
+    min-height: 360px;
+    height: 48dvh;
+    order: 1;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .game-panel {
+    order: 2;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .game-panel {
+    padding-top: 18px;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+
+  .mode-card {
+    min-height: 68px;
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-height: 48px;
+  }
+
+  .question-card {
+    min-height: 165px;
+    padding: 22px 18px;
+  }
+
+  .question-card h1 {
+    max-width: none;
+    font-size: 24px;
+  }
+
+  .question-navigation {
+    gap: 10px;
+  }
+
+  .navigation-button.secondary-button {
+    min-height: 44px;
+  }
+
+  .help-button {
+    min-height: 44px;
+  }
+
+  .map-status {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 80px);
+    padding: 8px 10px;
+  }
+
+  .zoom-controls {
+    top: auto;
+    right: 10px;
+    bottom: 12px;
+  }
+
+  .zoom-controls button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .zoom-controls .zoom-level {
+    min-width: 62px;
+  }
+
+  .globe-controls {
+    left: 10px;
+    bottom: 12px;
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(3, 40px);
+  }
+
+  .globe-direction {
+    font-size: 19px;
+  }
+
+  .globe-help {
+    bottom: 142px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    text-align: center;
+  }
+
+  .map-reset {
+    top: auto;
+    left: 10px;
+    bottom: 142px;
+    min-height: 38px;
+  }
+
+  .map-legend {
+    display: none;
+  }
+
+  .compass {
+    top: 12px;
+    right: 14px;
+  }
+
+  .capital-label {
+    stroke-width: 3px;
+  }
+
+  .department-capital {
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    padding-inline: 10px;
+  }
+
+  .map-center-icon {
+    display: none;
+  }
+
+  .map-center-control {
+    padding-left: 9px;
+  }
+
+  .view-switcher {
+    flex: 0 0 auto;
+  }
+
+  .view-button {
+    min-width: 43px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+
+  .game-panel {
+    padding-inline: 14px;
+  }
+
+  .mode-card {
+    padding: 12px;
+  }
+
+  .question-navigation {
+    gap: 7px;
+  }
+
+  .navigation-button.secondary-button {
+    font-size: 10px;
+  }
+
+  .map-stage {
+    min-height: 390px;
+  }
+}
