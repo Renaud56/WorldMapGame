@@ -726,58 +726,6 @@ function nextQuestion(manual = false) {
     finishGame();
     return;
   }
-
-  function cycleHelp() {
-    if (!state.playing || state.locked) return;
-    state.helpLevel = (state.helpLevel + 1) % 3;
-    updateHelpButton();
-    renderHelp();
-  }
-
-  function updateHelpButton() {
-    elements.help.disabled = state.locked;
-    elements.help.textContent = state.helpLevel === 0
-      ? "💡 Un indice large"
-      : state.helpLevel === 1
-        ? "💡 Préciser l’indice"
-        : "↺ Masquer l’indice";
-  }
-
-  function renderHelp() {
-    helpLayer.selectAll("*").remove();
-    if (!state.playing || state.helpLevel === 0) return;
-    const target = currentTarget();
-    const geometry = targetGeometry(target);
-    if (!geometry) return;
-    const center = projection(d3.geoCentroid(geometry));
-    if (!center || center.some((value) => !Number.isFinite(value))) return;
-    const mapSize = Math.min(width, height);
-    const radius = mapSize * (state.helpLevel === 1 ? 0.24 : 0.1);
-    helpLayer.append("circle")
-      .attr("class", `help-zone help-level-${state.helpLevel}`)
-      .attr("cx", center[0])
-      .attr("cy", center[1])
-      .attr("r", radius);
-  }
-
-  function targetGeometry(target) {
-    if (!target) return null;
-    if (target.type === "continent") {
-      return {
-        type: "FeatureCollection",
-        features: countries.filter((country) => country.properties.continent === target.id),
-      };
-    }
-    if (target.type === "ocean") {
-      const ocean = oceanZones.find((item) => item.id === target.id);
-      return ocean ? { type: "MultiPolygon", coordinates: ocean.coordinates.map((ring) => [ring]) } : null;
-    }
-    if (target.type === "country" || target.type === "countryCapital") {
-      return countries.find((country) => country.id === target.id) || null;
-    }
-    if (target.type === "regions") return franceRegions.find((region) => region.id === target.id) || null;
-    return franceDepartments.find((department) => department.id === target.id) || null;
-  }
   state.currentIndex += 1;
   if (state.currentIndex >= state.questions.length) {
     finishGame();
@@ -785,6 +733,57 @@ function nextQuestion(manual = false) {
   }
   displayQuestion();
   saveCurrentGame();
+}
+
+function cycleHelp() {
+  if (!state.playing || state.locked) return;
+  state.helpLevel = (state.helpLevel + 1) % 3;
+  updateHelpButton();
+  renderHelp();
+}
+
+function updateHelpButton() {
+  elements.help.disabled = state.locked;
+  elements.help.textContent = state.helpLevel === 0
+    ? "💡 Un indice large"
+    : state.helpLevel === 1
+      ? "💡 Préciser l’indice"
+      : "↺ Masquer l’indice";
+}
+
+function renderHelp() {
+  helpLayer.selectAll("*").remove();
+  if (!state.playing || state.helpLevel === 0) return;
+  const target = currentTarget();
+  const geometry = targetGeometry(target);
+  if (!geometry) return;
+  const center = projection(d3.geoCentroid(geometry));
+  if (!center || center.some((value) => !Number.isFinite(value))) return;
+  const radius = Math.min(width, height) * (state.helpLevel === 1 ? 0.24 : 0.1);
+  helpLayer.append("circle")
+    .attr("class", `help-zone help-level-${state.helpLevel}`)
+    .attr("cx", center[0])
+    .attr("cy", center[1])
+    .attr("r", radius);
+}
+
+function targetGeometry(target) {
+  if (!target) return null;
+  if (target.type === "continent") {
+    return {
+      type: "FeatureCollection",
+      features: countries.filter((country) => country.properties.continent === target.id),
+    };
+  }
+  if (target.type === "ocean") {
+    const ocean = oceanZones.find((item) => item.id === target.id);
+    return ocean ? { type: "MultiPolygon", coordinates: ocean.coordinates.map((ring) => [ring]) } : null;
+  }
+  if (target.type === "country" || target.type === "countryCapital") {
+    return countries.find((country) => country.id === target.id) || null;
+  }
+  if (target.type === "regions") return franceRegions.find((region) => region.id === target.id) || null;
+  return franceDepartments.find((department) => department.id === target.id) || null;
 }
 
 function previousQuestion() {
