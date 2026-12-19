@@ -1060,7 +1060,6 @@ function setView(view) {
   });
   elements.globeHelp.hidden = view !== "globe" || state.mode === "france";
   elements.globeControls.hidden = view !== "globe" || state.mode === "france";
-  elements.reset.hidden = view !== "globe" || state.mode === "france";
   svgNode.classList.toggle("is-pannable", view !== "globe" && state.zoom > 1);
   renderMap();
 }
@@ -1103,7 +1102,8 @@ function rotateGlobe(direction, step = 8) {
   redrawPaths();
 }
 
-function resetGlobe() {
+function recenterMap() {
+  state.pan = [0, 0];
   focusSelectedContinent();
   renderMap();
 }
@@ -1344,7 +1344,7 @@ elements.fullscreen.addEventListener("click", async () => {
 document.querySelectorAll(".view-button").forEach((button) =>
   button.addEventListener("click", () => setView(button.dataset.view)));
 elements.reset.addEventListener("click", () => {
-  resetGlobe();
+  recenterMap();
 });
 elements.zoomOut.addEventListener("click", () => setZoom(state.zoom - 0.25));
 elements.zoomIn.addEventListener("click", () => setZoom(state.zoom + 0.25));
@@ -1386,7 +1386,7 @@ function bindPinchZoom() {
 elements.globeControls.querySelectorAll("[data-direction]").forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.direction === "reset") {
-      resetGlobe();
+      recenterMap();
     } else {
       rotateGlobe(button.dataset.direction);
     }
