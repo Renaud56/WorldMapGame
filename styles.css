@@ -1538,28 +1538,15 @@ input[type="range"]::-webkit-slider-thumb {
   }
 
   .globe-controls {
-    left: 10px;
-    bottom: 12px;
-    grid-template-columns: repeat(3, 40px);
-    grid-template-rows: repeat(3, 40px);
-  }
-
-  .globe-direction {
-    font-size: 19px;
+    display: none !important;
   }
 
   .globe-help {
-    bottom: 142px;
-    width: max-content;
-    max-width: calc(100% - 24px);
-    text-align: center;
+    display: none !important;
   }
 
   .map-reset {
-    top: auto;
-    left: 10px;
-    bottom: 142px;
-    min-height: 38px;
+    display: none !important;
   }
 
   .map-legend {
