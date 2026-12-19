@@ -795,6 +795,26 @@ input[type="range"]::-webkit-slider-thumb {
   touch-action: none;
 }
 
+#worldMap.is-pannable {
+  cursor: grab;
+}
+
+#worldMap.is-pannable:active {
+  cursor: grabbing;
+}
+
+#worldMap.is-pannable .country,
+#worldMap.is-pannable .ocean,
+#worldMap.is-pannable .france-zone {
+  cursor: grab;
+}
+
+#worldMap.is-pannable:active .country,
+#worldMap.is-pannable:active .ocean,
+#worldMap.is-pannable:active .france-zone {
+  cursor: grabbing;
+}
+
 .map-sphere {
   fill: var(--water);
   stroke: #bddce8;

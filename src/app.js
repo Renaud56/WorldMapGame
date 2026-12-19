@@ -159,6 +159,7 @@ const state = {
   playing: false,
   rotation: [-8, -18],
   zoom: 1,
+  pan: [0, 0],
   dragging: false,
   lastQuestionOrders: new Map(),
   answeredQuestions: new Set(),
@@ -202,6 +203,10 @@ function renderMap() {
       { type: "FeatureCollection", features: zones },
     );
     projection.scale(projection.scale() * state.zoom);
+    projection.translate([
+      projection.translate()[0] + state.pan[0],
+      projection.translate()[1] + state.pan[1],
+    ]);
     shadow.attr("display", "none");
   } else if (state.view === "globe") {
     const focus = state.mode === "countries" && state.countryScope === "continent"
@@ -239,6 +244,10 @@ function renderMap() {
       focus ? focusGeometry(focus.bounds) : { type: "Sphere" },
       );
     projection.scale(projection.scale() * state.zoom);
+    projection.translate([
+      projection.translate()[0] + state.pan[0],
+      projection.translate()[1] + state.pan[1],
+    ]);
     shadow.attr("display", "none");
   }
 
@@ -1005,14 +1014,17 @@ function setView(view) {
   elements.globeHelp.hidden = view !== "globe" || state.mode === "france";
   elements.globeControls.hidden = view !== "globe" || state.mode === "france";
   elements.reset.hidden = view !== "globe" || state.mode === "france";
+  svgNode.classList.toggle("is-pannable", view !== "globe" && state.zoom > 1);
   renderMap();
 }
 
 function setZoom(zoom) {
   state.zoom = Math.max(0.75, Math.min(3, Math.round(zoom * 100) / 100));
+  if (state.zoom <= 1) state.pan = [0, 0];
   elements.zoomReset.textContent = `${Math.round(state.zoom * 100)} %`;
   elements.zoomOut.disabled = state.zoom <= 0.75;
   elements.zoomIn.disabled = state.zoom >= 3;
+  svgNode.classList.toggle("is-pannable", state.view !== "globe" && state.zoom > 1);
   renderMap();
 }
 
@@ -1081,28 +1093,50 @@ function populateOriginCountries() {
 function bindGlobeDrag() {
   let startRotation = null;
   let startPoint = null;
+  let startPan = null;
   elements.svg.call(d3.drag()
     .on("start", (event) => {
-      if (state.view !== "globe") return;
-      state.dragging = true;
-      startRotation = [...state.rotation];
+      const canPanFlat = state.view !== "globe" && state.zoom > 1;
+      if (state.view !== "globe" && !canPanFlat) return;
+      startRotation = state.view === "globe" ? [...state.rotation] : null;
+      startPan = canPanFlat ? [...state.pan] : null;
       startPoint = [event.x, event.y];
       elements.tooltip.hidden = true;
       zoneLeave();
     })
     .on("drag", (event) => {
-      if (state.view !== "globe" || !startPoint) return;
+      if (!startPoint) return;
+      const deltaX = event.x - startPoint[0];
+      const deltaY = event.y - startPoint[1];
+      if (Math.abs(deltaX) + Math.abs(deltaY) < 3) return;
+      state.dragging = true;
+      if (state.view !== "globe") {
+        const horizontalLimit = width * (state.zoom - 1) * 0.45;
+        const verticalLimit = height * (state.zoom - 1) * 0.45;
+        state.pan = [
+          Math.max(-horizontalLimit, Math.min(horizontalLimit, startPan[0] + deltaX)),
+          Math.max(-verticalLimit, Math.min(verticalLimit, startPan[1] + deltaY)),
+        ];
+        renderMap();
+        return;
+      }
       const sensitivity = 0.35;
       state.rotation = [
-        startRotation[0] + (event.x - startPoint[0]) * sensitivity,
-        Math.max(-70, Math.min(70, startRotation[1] - (event.y - startPoint[1]) * sensitivity)),
+        startRotation[0] + deltaX * sensitivity,
+        Math.max(-70, Math.min(70, startRotation[1] - deltaY * sensitivity)),
       ];
       projection.rotate(state.rotation);
       redrawPaths();
     })
     .on("end", () => {
+      if (!state.dragging) {
+        startPoint = null;
+        startPan = null;
+        return;
+      }
       window.setTimeout(() => { state.dragging = false; }, 30);
       startPoint = null;
+      startPan = null;
     }));
 }
 
