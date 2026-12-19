@@ -1364,17 +1364,120 @@ input[type="range"]::-webkit-slider-thumb {
   }
 
   .workspace:has(.playing-view:not([hidden])) .map-stage {
-    min-height: 360px;
+    min-height: 330px;
     height: 48dvh;
+    order: 7;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .game-panel {
+    display: contents;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view {
+    display: contents;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .round-meta {
     order: 1;
   }
 
-  .workspace:has(.playing-view:not([hidden])) .game-panel {
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .progress-track {
     order: 2;
   }
 
-  .workspace:has(.playing-view:not([hidden])) .game-panel {
-    padding-top: 18px;
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .question-number {
+    order: 3;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .question-card {
+    order: 4;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .feedback {
+    order: 5;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .help-button {
+    order: 6;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .question-navigation {
+    order: 8;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .discovery-history {
+    order: 9;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > .score-card {
+    order: 10;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .playing-view > :not(.map-stage) {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .round-meta {
+    padding-top: 12px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .progress-track {
+    margin-top: 9px;
+    margin-bottom: 7px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-number {
+    margin-bottom: 7px;
+    font-size: 11px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-card {
+    min-height: 0;
+    padding: 11px 14px;
+    border-radius: 13px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-card .question-icon {
+    display: none;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-card p {
+    margin-bottom: 1px;
+    font-size: 11px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-card h1 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-card::after {
+    right: 5px;
+    bottom: -38px;
+    font-size: 90px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .feedback {
+    min-height: 32px;
+    margin: 7px 14px 6px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .help-button {
+    width: auto;
+    min-height: 34px;
+    margin-bottom: 8px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .question-navigation {
+    width: auto;
+    margin-top: 10px;
+  }
+
+  .workspace:has(.playing-view:not([hidden])) .score-card {
+    margin-bottom: 18px;
   }
 
   h1 {

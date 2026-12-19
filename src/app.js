@@ -678,6 +678,7 @@ function startGame() {
   elements.hint.textContent = "Clique sur la bonne zone pour répondre";
   displayQuestion();
   saveCurrentGame();
+  scrollToMobileGame();
 }
 
 function displayQuestion() {
@@ -932,6 +933,12 @@ function resumeGame() {
   focusSelectedContinent();
   renderMap();
   displayQuestion();
+  scrollToMobileGame();
+}
+
+function scrollToMobileGame() {
+  if (!window.matchMedia("(max-width: 760px)").matches) return;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderDiscoveryHistory() {
