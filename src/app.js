@@ -80,12 +80,34 @@ const metadataByNumericId = new Map(
   countryMetadata.filter((country) => country.ccn3).map((country) => [country.ccn3, country]),
 );
 
-const countries = feature(world, world.objects.countries).features
+const missingAfricanCountryIds = ["132", "174", "480", "678", "690"];
+const syntheticAfricanFeatures = missingAfricanCountryIds.map((numericId) => {
+  const metadata = metadataByNumericId.get(numericId);
+  const [latitude, longitude] = metadata.latlng;
+  const ring = Array.from({ length: 17 }, (_, index) => {
+    const angle = (index / 16) * Math.PI * 2;
+    return [
+      longitude + Math.cos(angle) * 1.2,
+      latitude + Math.sin(angle) * 0.8,
+    ];
+  }).reverse();
+  return {
+    type: "Feature",
+    id: Number(numericId),
+    geometry: {
+      type: "Polygon",
+      coordinates: [ring],
+    },
+  };
+});
+
+const countries = [...feature(world, world.objects.countries).features, ...syntheticAfricanFeatures]
   .map((geometry) => {
     const metadata = metadataByNumericId.get(String(geometry.id).padStart(3, "0"));
     if (!metadata) return null;
     const continent = getContinentKey(metadata);
     if (!continent) return null;
+    if (continent === "Africa" && !metadata.unMember) return null;
     return {
       ...geometry,
       id: metadata.cca3,
@@ -164,6 +186,7 @@ const state = {
   lastQuestionOrders: new Map(),
   answeredQuestions: new Set(),
   helpLevel: 0,
+  helpOffset: [1, 0],
 };
 
 let width = 0;
@@ -382,6 +405,7 @@ function redrawPaths() {
     .text((country) => state.countryChallenge === "capitals"
       ? country.properties.capital
       : country.properties.name);
+  spreadMapLabels(labelLayer.selectAll(".country-label"), 18);
 
   labelLayer.selectAll(".found-france-label")
     .data(franceMode && state.franceLevel !== "regions"
@@ -621,11 +645,8 @@ function updateCountControl(resetValue = true) {
       ? "Noms des chefs-lieux de région sur la carte"
       : "Noms des départements sur la carte";
   elements.count.max = String(maximum);
-  const defaultCount = state.mode === "regions" || (state.mode === "france" && state.franceLevel === "regions")
-    ? maximum
-    : Math.min(20, maximum);
   if (resetValue || Number(elements.count.value) > maximum) {
-    elements.count.value = String(defaultCount);
+    elements.count.value = String(maximum);
   }
   document.querySelector('[data-view="globe"]').disabled = state.mode === "france";
   elements.countOutput.textContent = `${elements.count.value} / ${maximum}`;
@@ -698,6 +719,7 @@ function startGame() {
 function displayQuestion() {
   const target = currentTarget();
   state.helpLevel = 0;
+  state.helpOffset = [(Math.random() * 2 - 1), (Math.random() * 2 - 1)];
   updateHelpButton();
   const label = target.label;
   const prompt = document.querySelector(".question-card > p");
@@ -784,10 +806,13 @@ function renderHelp() {
   const center = projection(d3.geoCentroid(geometry));
   if (!center || center.some((value) => !Number.isFinite(value))) return;
   const radius = Math.min(width, height) * (state.helpLevel === 1 ? 0.24 : 0.1);
+  const offsetDistance = radius * (state.helpLevel === 1 ? 0.55 : 0.3);
+  const offsetX = state.helpOffset[0] * offsetDistance;
+  const offsetY = state.helpOffset[1] * offsetDistance;
   helpLayer.append("circle")
     .attr("class", `help-zone help-level-${state.helpLevel}`)
-    .attr("cx", center[0])
-    .attr("cy", center[1])
+    .attr("cx", center[0] + offsetX)
+    .attr("cy", center[1] + offsetY)
     .attr("r", radius);
 }
 
@@ -1041,11 +1066,11 @@ function setView(view) {
 }
 
 function setZoom(zoom) {
-  state.zoom = Math.max(0.75, Math.min(3, Math.round(zoom * 100) / 100));
+  state.zoom = Math.max(0.75, Math.min(10, Math.round(zoom * 100) / 100));
   if (state.zoom <= 1) state.pan = [0, 0];
   elements.zoomReset.textContent = `${Math.round(state.zoom * 100)} %`;
   elements.zoomOut.disabled = state.zoom <= 0.75;
-  elements.zoomIn.disabled = state.zoom >= 3;
+  elements.zoomIn.disabled = state.zoom >= 10;
   svgNode.classList.toggle("is-pannable", state.view !== "globe" && state.zoom > 1);
   renderMap();
 }
@@ -1119,6 +1144,7 @@ function populateOriginCountries() {
   elements.originCountrySelect.value = countries.some((country) => country.id === previousCountry)
     ? previousCountry
     : "FRA";
+  state.originCountry = elements.originCountrySelect.value;
 }
 
 function bindGlobeDrag() {
@@ -1179,26 +1205,37 @@ elements.form.addEventListener("change", (event) => {
     || event.target === elements.showContinentHoverCheckbox
     || event.target === elements.showOceanHoverCheckbox
     || event.target === elements.countryChallengeSelect
-    || event.target === elements.countryScopeSelect
-    || event.target === elements.originCountrySelect) {
+    || event.target === elements.countryScopeSelect) {
     updateCountControl();
     if (event.target.name === "mode" || event.target === elements.franceLevelSelect
       || event.target === elements.continentSelect || event.target === elements.countryScopeSelect) {
       resetMapCamera();
     }
-    if (event.target === elements.originCountrySelect) {
-      const origin = countries.find((country) => country.id === state.originCountry);
-      if (origin && state.mode === "countries" && state.countryScope === "continent") {
-        elements.continentSelect.value = origin.properties.continent;
-        updateCountControl();
-      }
-    }
-    localStorage.setItem("atlas-origin-country", state.originCountry);
     updateResumeButton();
     if (state.mode === "france") setView("flat");
     focusSelectedContinent();
     renderMap();
   }
+});
+document.querySelector(".brand").addEventListener("click", (event) => {
+  event.preventDefault();
+  saveCurrentGame();
+  showSetup();
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+elements.originCountrySelect.addEventListener("change", () => {
+  state.originCountry = elements.originCountrySelect.value;
+  localStorage.setItem("atlas-origin-country", state.originCountry);
+  const origin = countries.find((country) => country.id === state.originCountry);
+  if (origin && state.mode === "countries" && state.countryScope === "continent") {
+    elements.continentSelect.value = origin.properties.continent;
+    updateCountControl();
+  }
+  state.pan = [0, 0];
+  focusSelectedContinent();
+  renderMap();
 });
 
 function getFranceZones() {
@@ -1217,6 +1254,41 @@ function redrawCountryLabels() {
     .text((country) => state.countryChallenge === "capitals"
       ? country.properties.capital
       : country.properties.name);
+  spreadMapLabels(labelLayer.selectAll(".country-label"), 18);
+}
+
+function spreadMapLabels(selection, gap = 12) {
+  const placed = [];
+  selection.each(function labelPosition() {
+    const element = d3.select(this);
+    const baseX = Number(element.attr("x"));
+    const baseY = Number(element.attr("y"));
+    const fullText = element.text();
+    const displayText = fullText.length > 22 ? fullText.slice(0, 21) + "…" : fullText;
+    element.text(displayText);
+    element.append("title").text(fullText);
+    const estimatedWidth = Math.min(105, Math.max(18, element.text().length * 4.8));
+    const height = 11;
+    const offsets = [[0, 0]];
+    for (let radius = 1; radius <= 5; radius += 1) {
+      for (let angle = 0; angle < 12; angle += 1) {
+        const radians = (angle / 12) * Math.PI * 2;
+        offsets.push([
+          Math.cos(radians) * radius * 14,
+          Math.sin(radians) * radius * 9,
+        ]);
+      }
+    }
+    const position = offsets.map(([x, y]) => [baseX + x, baseY + y])
+      .find(([x, y]) => placed.every((box) =>
+        x + estimatedWidth / 2 + gap < box.x - box.width / 2
+        || x - estimatedWidth / 2 - gap > box.x + box.width / 2
+        || y + height / 2 + gap < box.y - box.height / 2
+        || y - height / 2 - gap > box.y + box.height / 2
+      )) || [baseX, baseY];
+    element.attr("x", position[0]).attr("y", position[1]);
+    placed.push({ x: position[0], y: position[1], width: estimatedWidth, height });
+  });
 }
 
 function redrawFoundFranceLabels() {
@@ -1281,6 +1353,36 @@ svgNode.addEventListener("wheel", (event) => {
   event.preventDefault();
   setZoom(state.zoom + (event.deltaY < 0 ? 0.15 : -0.15));
 }, { passive: false });
+bindPinchZoom();
+
+function bindPinchZoom() {
+  let startDistance = null;
+  let startZoom = 1;
+  const distance = (touches) => Math.hypot(
+    touches[0].clientX - touches[1].clientX,
+    touches[0].clientY - touches[1].clientY,
+  );
+  svgNode.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 2) return;
+    event.preventDefault();
+    startDistance = distance(event.touches);
+    startZoom = state.zoom;
+    state.dragging = true;
+  }, { passive: false });
+  svgNode.addEventListener("touchmove", (event) => {
+    if (event.touches.length !== 2 || !startDistance) return;
+    event.preventDefault();
+    setZoom(startZoom * distance(event.touches) / startDistance);
+  }, { passive: false });
+  svgNode.addEventListener("touchend", (event) => {
+    if (event.touches.length < 2) startDistance = null;
+    window.setTimeout(() => { state.dragging = false; }, 30);
+  });
+  svgNode.addEventListener("touchcancel", () => {
+    startDistance = null;
+    state.dragging = false;
+  });
+}
 elements.globeControls.querySelectorAll("[data-direction]").forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.direction === "reset") {
