@@ -322,9 +322,10 @@ function redrawPaths() {
     .data(franceMode ? [] : oceanZones, (ocean) => ocean.id)
     .join("path")
     .attr("class", "ocean")
-    .attr("tabindex", 0)
-    .attr("role", "button")
-    .attr("aria-label", (ocean) => ocean.label)
+    .classed("is-interactive", state.mode === "regions")
+    .attr("tabindex", state.mode === "regions" ? 0 : null)
+    .attr("role", state.mode === "regions" ? "button" : null)
+    .attr("aria-label", (ocean) => state.mode === "regions" ? ocean.label : null)
     .attr("d", (ocean) => path({
       type: "MultiPolygon",
       coordinates: ocean.coordinates.map((ring) => {
@@ -333,12 +334,21 @@ function redrawPaths() {
         return [normalizedRing];
       }),
     }))
-    .on("mouseenter", (event, zone) => zoneHover(event, zone, "ocean"))
-    .on("mousemove", moveTooltip)
+    .on("mouseenter", (event, zone) => {
+      if (state.mode === "regions") zoneHover(event, zone, "ocean");
+    })
+    .on("mousemove", (event) => {
+      if (state.mode === "regions") moveTooltip(event);
+    })
     .on("mouseleave", zoneLeave)
-    .on("click", (_, zone) => handleSelection(zone.id, zone.type))
+    .on("click", (_, zone) => {
+      if (state.mode === "regions") handleSelection(zone.id, zone.type);
+    })
     .on("keydown", (event, zone) => {
-      if (event.key === "Enter" || event.key === " ") handleSelection(zone.id, zone.type);
+      if (state.mode === "regions" && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        handleSelection(zone.id, zone.type);
+      }
     });
 
   countryLayer.selectAll("path")
@@ -517,6 +527,7 @@ function isCorrectSelection(selectedId, selectedType) {
 
 function handleSelection(selectedId, selectedType) {
   if (!state.playing || state.locked || state.dragging) return;
+  if (selectedType === "ocean" && state.mode !== "regions") return;
   state.attempts += 1;
   elements.attempts.textContent = String(state.attempts);
 

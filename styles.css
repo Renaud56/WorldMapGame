@@ -889,22 +889,27 @@ input[type="range"]::-webkit-slider-thumb {
   fill: rgba(102, 191, 224, 0.22);
   stroke: rgba(86, 162, 196, 0.15);
   stroke-width: 0.6;
-  cursor: pointer;
+  pointer-events: none;
   transition: fill 120ms ease, opacity 120ms ease;
 }
 
-.ocean:focus,
-.ocean:focus-visible {
+.ocean.is-interactive {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ocean.is-interactive:focus,
+.ocean.is-interactive:focus-visible {
   outline: none;
 }
 
-.ocean:focus-visible {
+.ocean.is-interactive:focus-visible {
   stroke: #4c84a5;
   stroke-width: 2.2;
 }
 
-.ocean:hover,
-.ocean.is-hovered {
+.ocean.is-interactive:hover,
+.ocean.is-interactive.is-hovered {
   fill: rgba(85, 163, 213, 0.42);
 }
 
