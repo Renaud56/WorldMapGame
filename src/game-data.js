@@ -118,6 +118,13 @@ export function getContinentKey(country) {
   return null;
 }
 
+export function zoomPanAroundPoint(pan, fromPoint, toPoint, zoomRatio, center) {
+  return [
+    toPoint[0] - center[0] - zoomRatio * (fromPoint[0] - pan[0] - center[0]),
+    toPoint[1] - center[1] - zoomRatio * (fromPoint[1] - pan[1] - center[1]),
+  ];
+}
+
 export function shuffle(items) {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {

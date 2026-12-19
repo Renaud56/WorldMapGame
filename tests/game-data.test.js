@@ -7,6 +7,7 @@ import {
   oceanZones,
   shuffle,
   shuffleWithoutRepeating,
+  zoomPanAroundPoint,
 } from "../src/game-data.js";
 import { franceDepartmentCapitals, franceRegionCapitals } from "../src/france-data.js";
 
@@ -51,6 +52,14 @@ test("chooses a different target for consecutive single-question games", () => {
   const result = shuffleWithoutRepeating([{ id: "A" }, { id: "B" }], ["A"], 1);
   assert.equal(result.length, 1);
   assert.notEqual(result[0].id, "A");
+});
+
+test("keeps the focal point stable while zooming and moves it with the gesture", () => {
+  const from = zoomPanAroundPoint([0, 0], [120, 90], [120, 90], 2, [100, 100]);
+  assert.deepEqual(from, [-20, 10]);
+
+  const moved = zoomPanAroundPoint([0, 0], [120, 90], [140, 80], 2, [100, 100]);
+  assert.deepEqual(moved, [0, 0]);
 });
 
 test("provides a visible capital for every metropolitan French zone", () => {

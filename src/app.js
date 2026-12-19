@@ -13,6 +13,7 @@ import {
   oceanLabelPositions,
   oceanZones,
   shuffleWithoutRepeating,
+  zoomPanAroundPoint,
 } from "./game-data.js";
 
 const elements = {
@@ -1064,14 +1065,54 @@ function setView(view) {
   renderMap();
 }
 
-function setZoom(zoom) {
-  state.zoom = Math.max(0.75, Math.min(10, Math.round(zoom * 100) / 100));
+function getMapPoint(clientX, clientY) {
+  const bounds = svgNode.getBoundingClientRect();
+  return [
+    (clientX - bounds.left) * width / bounds.width,
+    (clientY - bounds.top) * height / bounds.height,
+  ];
+}
+
+function getFlatZoomCenter() {
+  if (state.mode === "france") {
+    return [width / 2, (65 + height - 45) / 2];
+  }
+  const translate = projection.translate();
+  return [translate[0] - state.pan[0], translate[1] - state.pan[1]];
+}
+
+function setZoom(zoom, focalPoint = [width / 2, height / 2], zoomOrigin = null) {
+  const nextZoom = Math.max(0.75, Math.min(10, Math.round(zoom * 100) / 100));
+  const previousZoom = zoomOrigin?.zoom ?? state.zoom;
+  const previousPan = zoomOrigin?.pan ?? [...state.pan];
+  const previousFocalPoint = zoomOrigin?.point ?? focalPoint;
+  if (state.view !== "globe" && previousZoom > 0) {
+    state.pan = zoomPanAroundPoint(
+      previousPan,
+      previousFocalPoint,
+      focalPoint,
+      nextZoom / previousZoom,
+      getFlatZoomCenter(),
+    );
+  }
+  state.zoom = nextZoom;
   if (state.zoom <= 1) state.pan = [0, 0];
   elements.zoomReset.textContent = `${Math.round(state.zoom * 100)} %`;
   elements.zoomOut.disabled = state.zoom <= 0.75;
   elements.zoomIn.disabled = state.zoom >= 10;
   svgNode.classList.toggle("is-pannable", state.view !== "globe" && state.zoom > 1);
   renderMap();
+  if (state.view !== "globe") {
+    const limits = getFlatPanLimits();
+    const constrainedPan = [
+      Math.max(limits.minX, Math.min(limits.maxX, state.pan[0])),
+      Math.max(limits.minY, Math.min(limits.maxY, state.pan[1])),
+    ];
+    if (constrainedPan[0] !== state.pan[0] || constrainedPan[1] !== state.pan[1]) {
+      state.pan = constrainedPan;
+      renderMap();
+    }
+  }
 }
 
 function resetMapCamera() {
@@ -1312,7 +1353,13 @@ function spreadMapLabels(selection, gap = 12) {
   selection.each(function labelPosition() {
     const element = d3.select(this);
     const country = element.datum();
-    const [baseX, baseY] = path.centroid(country);
+    const mainlandFrance = state.view === "flat" && country.id === "FRA"
+      ? projection([
+        country.properties.coordinates[1],
+        country.properties.coordinates[0],
+      ])
+      : null;
+    const [baseX, baseY] = mainlandFrance || path.centroid(country);
     if (!Number.isFinite(baseX) || !Number.isFinite(baseY)) {
       element.attr("display", "none");
       return;
@@ -1417,35 +1464,56 @@ elements.zoomIn.addEventListener("click", () => setZoom(state.zoom + 0.25));
 elements.zoomReset.addEventListener("click", () => setZoom(1));
 svgNode.addEventListener("wheel", (event) => {
   event.preventDefault();
-  setZoom(state.zoom + (event.deltaY < 0 ? 0.15 : -0.15));
+  setZoom(
+    state.zoom + (event.deltaY < 0 ? 0.15 : -0.15),
+    getMapPoint(event.clientX, event.clientY),
+  );
 }, { passive: false });
 bindPinchZoom();
 
 function bindPinchZoom() {
   let startDistance = null;
   let startZoom = 1;
+  let startOrigin = null;
   const distance = (touches) => Math.hypot(
     touches[0].clientX - touches[1].clientX,
     touches[0].clientY - touches[1].clientY,
+  );
+  const midpoint = (touches) => getMapPoint(
+    (touches[0].clientX + touches[1].clientX) / 2,
+    (touches[0].clientY + touches[1].clientY) / 2,
   );
   svgNode.addEventListener("touchstart", (event) => {
     if (event.touches.length !== 2) return;
     event.preventDefault();
     startDistance = distance(event.touches);
     startZoom = state.zoom;
+    startOrigin = {
+      zoom: state.zoom,
+      pan: [...state.pan],
+      point: midpoint(event.touches),
+    };
     state.dragging = true;
   }, { passive: false });
   svgNode.addEventListener("touchmove", (event) => {
     if (event.touches.length !== 2 || !startDistance) return;
     event.preventDefault();
-    setZoom(startZoom * distance(event.touches) / startDistance);
+    setZoom(
+      startZoom * distance(event.touches) / startDistance,
+      midpoint(event.touches),
+      startOrigin,
+    );
   }, { passive: false });
   svgNode.addEventListener("touchend", (event) => {
-    if (event.touches.length < 2) startDistance = null;
+    if (event.touches.length < 2) {
+      startDistance = null;
+      startOrigin = null;
+    }
     window.setTimeout(() => { state.dragging = false; }, 30);
   });
   svgNode.addEventListener("touchcancel", () => {
     startDistance = null;
+    startOrigin = null;
     state.dragging = false;
   });
 }
